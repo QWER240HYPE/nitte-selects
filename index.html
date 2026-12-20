@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="src/studio.css">
+<title>Nitte Selects</title>
+<style>
+:root{--accent:#9be7be;--tint:#20382f}
+.grid{grid-template-columns:1.1fr 1fr}
+#transcript,#cut{max-height:500px}
+#transcript .listitem{display:flex;align-items:center;gap:14px;padding:12px 14px}
+#transcript .listitem>div{flex:1}
+#transcript p,#cut p{margin-top:6px}
+#transcript .current .toggle{background:var(--accent);color:#101216}
+.toggle{width:33px;height:33px;flex-shrink:0;font-family:var(--mono)}
+#cut .listitem{display:flex;align-items:center;gap:14px}
+#cut .listitem>div:first-child{flex:1}
+#cut .line{gap:6px}
+#cut .buttons{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+.buttons button:last-child{grid-column:span 2}
+#story{margin-bottom:18px}
+#ruler{display:flex;gap:3px;height:42px;margin:14px 0}
+#ruler button{overflow:hidden;background:var(--tint);border:1px solid #79c59c66;border-radius:5px;color:var(--accent);padding:0;min-width:0;font:600 13px var(--mono)}
+#ruler button:nth-child(even){background:#343140;border-color:#8277af;color:#d6ccff}
+#ruler button:hover{border-color:#fff}
+#ruler button.playing{background:var(--accent);color:#12171b}
+#ruler:empty{background:repeating-linear-gradient(110deg,#25282e,#25282e 6px,transparent 6px,transparent 12px)}
+.meter{flex:1;height:5px;background:var(--edge);border-radius:6px}
+#bar{height:100%;background:var(--accent);border-radius:6px}
+#search{max-width:190px}
+#target{width:90px}
+#media{width:100%;max-height:360px}
+.smallbtn{padding:6px 10px}
+@media(max-width:880px){.grid{grid-template-columns:1fr}#transcript{max-height:395px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10"/><path d="M9 26V10h4l10 10V10h4v16h-4L13 16v10z" fill="#101217"/></svg>
+<span>Nitte <b>Selects</b></span></div>
+<div class="toolbar">
+<button id="demo" class="ghost">Try sample</button>
+<label class="action"><input id="project" type="file" accept=".json">Open cut</label>
+<label class="action"><input id="movie" type="file" accept="video/*,.mov"><span id="movieName">Add video</span></label>
+<label class="action hero"><input id="file" type="file" accept=".srt,.vtt">Open SRT / VTT</label>
+</div>
+</header>
+<main>
+<div class="spread intro">
+<div><h1>Cut from the transcript.</h1><div id="status" role="status"></div></div>
+<div class="stats"><div><b id="count">0</b><small>Picks</small></div><div><b id="shots">0</b><small>Shots</small></div><div><b class="accent" id="time">0.00s</b><small>Cut duration</small></div></div>
+</div>
+<section id="story" class="panel padded">
+<div class="spread"><div class="row"><span class="tag">Sequence</span><span class="mono" id="frames"></span></div>
+<div class="toolbar">
+<label for="target">Target</label><select id="target"><option value="15">15 sec</option><option value="30">30 sec</option><option value="45" selected>45 sec</option><option value="60">60 sec</option><option value="90">90 sec</option></select>
+<button id="play" disabled>Play cut ▶</button><button id="save">Save cut</button></div></div>
+<div id="ruler"></div>
+<div class="row"><div class="meter"><div id="bar"></div></div><small id="left"></small></div>
+</section>
+<div class="grid">
+<div class="column">
+<section id="media" class="panel stage" hidden><video controls hidden playsinline id="video"></video></section>
+<section class="panel">
+<div class="top spread"><div style="min-width:0"><span class="tag">Source</span><h2 id="fileTitle"></h2></div><input id="search" type="search" aria-label="Search transcript" placeholder="Find a line…"></div>
+<div id="transcript" class="scroll"></div>
+<div class="spread top"><small>Use + to keep a line. Timestamps cue the source video.</small><button id="all" class="smallbtn">Add visible</button></div>
+</section>
+</div>
+<div class="column">
+<section class="panel">
+<div class="top spread"><h2>Story order</h2><div class="row"><button id="undo" class="smallbtn">Undo</button><button id="clear" class="smallbtn">Clear</button></div></div>
+<div id="cut" class="scroll"></div>
+</section>
+<section class="panel padded fields">
+<h2>Source &amp; timing</h2>
+<div class="two">
+<label>Media filename<input id="name" placeholder="Interview.mov" maxlength="255"></label>
+<label>Source frame rate<select id="fps"></select></label>
+</div>
+<div class="three">
+<label>Width<input id="width" aria-label="width" type="number" min="16" max="16384" value="1920" required></label>
+<label>Height<input id="height" aria-label="height" type="number" min="16" max="16384" value="1080" required></label>
+<label>Audio<select id="channels"><option value="2">Stereo</option><option value="1">Mono</option><option value="0">None</option></select></label>
+</div>
+<div class="three">
+<label>Handles (ms)<input id="pad" aria-label="handles" type="number" min="0" max="2000" value="120" required></label>
+<label>Join gap (ms)<input id="gap" aria-label="join gap" type="number" min="0" max="10000" value="450" required></label>
+<label>Length (sec)<input id="duration" aria-label="duration" type="number" min="0" max="360000" step=".001" value="0" required></label>
+</div>
+<p class="hint">Adjacent picks within the join gap stay in one shot. Handles add breathing room. A length of 0 uses the final cue as the source end.</p>
+<div class="toolbar"><button id="xml" class="hero">Timeline XML ↓</button><button id="srt">Cut SRT ↓</button><button id="csv">CSV ↓</button></div>
+<p class="hint">For one constant-frame-rate clip starting at zero. Match its settings, import the XML in Premiere, relink the original media, then place the cut SRT at sequence start. Confirm sync before finishing.</p>
+</section>
+</div>
+</div>
+</main>
+<footer><span>Offline · No media uploads</span><span>Save cut stores transcript and edit decisions locally in a JSON file.</span></footer>
+<script src="src/timed-text.js"></script><script src="src/studio.js"></script><script src="src/demo.js"></script>
+<script src="src/timeline.js"></script><script src="src/xmeml.js"></script><script src="src/app.js"></script>
+</body></html>
